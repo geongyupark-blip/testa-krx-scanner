@@ -1,0 +1,1 @@
+# testa-krx-scanner
