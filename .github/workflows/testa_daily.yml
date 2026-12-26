@@ -49,7 +49,7 @@ jobs:
           TOSS_BASE_URL: ${{ secrets.TOSS_BASE_URL }}
           TOSS_BALANCE_PATH: ${{ secrets.TOSS_BALANCE_PATH }}
           TOSS_ORDER_PATH: ${{ secrets.TOSS_ORDER_PATH }}
-        run: python scripts/toss_auto_trade.py
+        run: python scripts/scripts/toss_auto_trade.py
 
       - name: Commit updated scanner JSON and daily order state
         run: |
