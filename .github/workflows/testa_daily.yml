@@ -1,0 +1,64 @@
+name: Testa KRX Daily Scanner & Auto Order
+
+on:
+  schedule:
+    # Mon-Fri 07:05 UTC == 16:05 KST (after KRX regular market close at 15:30 KST)
+    - cron: "5 7 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan-and-trade:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Seoul
+      ACCOUNT_KRW: "100000"
+      RISK_PCT: "5"
+      KRX_TOP_N: "250"
+      TESTA_OUTPUT_PATH: "data/testa_krx_latest.json"
+      TOSS_ORDER_STATE_PATH: "data/toss_order_state.json"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install scanner dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install yfinance pykrx
+
+      - name: Run Testa 5·25·75 KRX scanner & Telegram alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/fetch_testa_krx.py
+
+      - name: Run Toss Securities Open API executor (safe simulation unless TOSS_LIVE_TRADE=true & keys set)
+        env:
+          TOSS_LIVE_TRADE: ${{ secrets.TOSS_LIVE_TRADE }}
+          TOSS_API_KEY: ${{ secrets.TOSS_API_KEY }}
+          TOSS_API_SECRET: ${{ secrets.TOSS_API_SECRET }}
+          TOSS_ACCOUNT_SEQ: ${{ secrets.TOSS_ACCOUNT_SEQ }}
+          TOSS_BASE_URL: ${{ secrets.TOSS_BASE_URL }}
+          TOSS_BALANCE_PATH: ${{ secrets.TOSS_BALANCE_PATH }}
+          TOSS_ORDER_PATH: ${{ secrets.TOSS_ORDER_PATH }}
+        run: python scripts/toss_auto_trade.py
+
+      - name: Commit updated scanner JSON and daily order state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/testa_krx_latest.json data/toss_order_state.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update KRX Testa scanner $(date +'%Y-%m-%d %H:%M KST')"
+            git push
+          fi
