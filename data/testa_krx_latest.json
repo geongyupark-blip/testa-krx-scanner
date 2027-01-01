@@ -1,7 +1,7 @@
 {
   "is_sample": false,
   "source_label": "KRX 일봉 스캔 (yfinance / pykrx)",
-  "generated_at": "2026-12-31 17:08 KST",
+  "generated_at": "2027-01-01 17:10 KST",
   "universe_count": 235,
   "rules": {
     "ma_fast": 5,
